@@ -1,1 +1,63 @@
-pipeline {    agent any    stages {        stage('Checkout Source Code') {            steps {                echo 'Pulling code from Git repository...'                checkout scm            }        }        stage('Build & Execute Script') {            steps {                echo 'Running first.py...'                bat 'python first.py'            }        }        stage('Code Stability Check') {            steps {                echo 'Verifying pipeline execution...'                bat 'echo "Python script executed successfully!"'            }        }    }    post {        success {        }            echo 'SUCCESS: CI Pipeline completed successfully!'        failure {            echo 'FAILURE: Pipeline failed. Check build logs.'        }    } }
+pipeline { agent any
+
+tools {
+    maven 'Maven'
+    jdk 'JDK25'
+}
+
+stages {
+
+    stage('Checkout') {
+        steps {
+            git branch: 'main',
+                url: 'https://github.com/Naveen04jan/ven.git',
+                credentialsId: 'github-token'
+        }
+    }
+
+    stage('Build') {
+        steps {
+            bat 'mvn clean compile'
+        }
+    }
+
+    stage('Test') {
+        steps {
+            bat 'mvn test'
+        }
+    }
+
+    stage('Package') {
+        steps {
+            bat 'mvn package'
+        }
+    }
+
+    stage('Run Application') {
+        steps {
+            bat 'mvn exec:java -Dexec.mainClass="com.example.app.App"'
+        }
+    }
+}
+
+post {
+
+    success {
+        emailext(
+            subject: "SUCCESS: ${JOB_NAME} #${BUILD_NUMBER}",
+            body: "Build succeeded!\nCheck: ${BUILD_URL}",
+            to: "naveenmys64@gmail.com"
+        )
+    }
+
+    failure {
+        emailext(
+            subject: "FAILED: ${JOB_NAME} #${BUILD_NUMBER}",
+            body: "Build failed!\nCheck: ${BUILD_URL}",
+            to: "naveenmys64@gmail.com"
+        )
+    }
+}
+
+
+}
